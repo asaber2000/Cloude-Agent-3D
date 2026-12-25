@@ -102,7 +102,7 @@
       border: 1px solid #334155;
       border-radius: 99px;
       padding: 2px 10px;
-      font-size: 12px;
+      font-size: 11px;
       color: #38bdf8;
     }
 
@@ -143,15 +143,8 @@
     }
 
     @keyframes glow {
-
-      0%,
-      100% {
-        box-shadow: 0 0 4px var(--c);
-      }
-
-      50% {
-        box-shadow: 0 0 18px var(--c);
-      }
+      0%, 100% { box-shadow: 0 0 4px var(--c); }
+      50% { box-shadow: 0 0 18px var(--c); }
     }
 
     #resetView {
@@ -163,7 +156,7 @@
       position: absolute;
       top: 0;
       left: 0;
-      width: 260px;
+      width: 270px;
       max-height: calc(100% - 20px);
       overflow-y: auto;
       padding: 14px 16px;
@@ -174,6 +167,7 @@
       box-shadow: 0 16px 40px rgba(15, 23, 42, .35);
       z-index: 50;
       animation: cardIn .25s ease-out;
+      backdrop-filter: blur(8px);
     }
 
     #card[hidden] {
@@ -194,7 +188,16 @@
 
     #cardRole {
       font-size: 12px;
+      color: #38bdf8;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    #cardDesc {
+      font-size: 12px;
       color: #cbd5e1;
+      margin-top: 4px;
+      line-height: 1.45;
     }
 
     #cardClose {
@@ -208,34 +211,24 @@
       display: inline-block;
       border-radius: 99px;
       padding: 1px 10px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       color: #0f172a;
       background: #94a3b8;
     }
 
-    #cardStatus[data-status="working"] {
-      background: #fbbf24;
-    }
-
-    #cardStatus[data-status="done"] {
-      background: #22c55e;
-    }
-
-    #cardStatus[data-status="meeting"] {
-      background: #38bdf8;
-    }
+    #cardStatus[data-status="working"] { background: #fbbf24; }
+    #cardStatus[data-status="done"] { background: #22c55e; }
+    #cardStatus[data-status="meeting"] { background: #38bdf8; }
 
     #cardTask {
-      font-size: 13px;
+      font-size: 12.5px;
       overflow-wrap: anywhere;
+      color: #f8fafc;
     }
 
     @keyframes cardIn {
-      from {
-        opacity: 0;
-        scale: .94;
-      }
+      from { opacity: 0; scale: .94; }
     }
 
     #error {
@@ -326,19 +319,11 @@
     }
 
     @keyframes ping {
-      from {
-        opacity: .7;
-        transform: scale(1);
-      }
-
-      to {
-        opacity: 0;
-        transform: scale(2.6);
-      }
+      from { opacity: .7; transform: scale(1); }
+      to { opacity: 0; transform: scale(2.6); }
     }
 
     @media (max-width: 768px) {
-
       .tag,
       .badge {
         display: none !important;
@@ -348,7 +333,7 @@
         display: block;
       }
 
-      /* Compact bottom bar instead of the floating card */
+      /* Rich but compact bottom card on mobile */
       #card {
         top: auto;
         left: 10px;
@@ -359,23 +344,27 @@
         margin-inline: auto;
         display: grid;
         grid-template-columns: auto auto 1fr auto;
-        grid-template-areas: "name status . close" "task task task close";
+        grid-template-areas:
+          "name status . close"
+          "role role role close"
+          "desc desc desc desc"
+          "task task task task"
+          "tools tools tools tools";
         align-items: center;
         column-gap: 8px;
-        padding: 8px 14px;
+        row-gap: 4px;
+        padding: 12px 14px;
         border-radius: 18px;
         overflow: hidden;
       }
 
-      #card h4,
-      #cardRole,
-      #cardTools {
+      #card h4 {
         display: none;
       }
 
       #card h3 {
         grid-area: name;
-        font-size: 14px;
+        font-size: 15px;
         padding: 0;
         white-space: nowrap;
       }
@@ -384,28 +373,46 @@
         grid-area: status;
       }
 
+      #cardRole {
+        grid-area: role;
+        font-size: 11.5px;
+        margin: 0;
+      }
+
+      #cardDesc {
+        grid-area: desc;
+        font-size: 11.5px;
+        margin: 0;
+        color: #cbd5e1;
+      }
+
       #cardTask {
         grid-area: task;
         min-width: 0;
         font-size: 12px;
-        color: #cbd5e1;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        color: #f8fafc;
+        background: rgba(30, 41, 59, 0.7);
+        padding: 4px 8px;
+        border-radius: 8px;
+        margin-top: 2px;
+      }
+
+      #cardTools {
+        grid-area: tools;
+        margin-top: 4px;
       }
 
       #cardClose {
         grid-area: close;
         position: static;
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
         padding: 0;
         border-radius: 50%;
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-
       .dot::after,
       #panel {
         animation: none !important;
@@ -428,6 +435,7 @@
       <button id="cardClose" type="button" aria-label="إغلاق">×</button>
       <h3 id="cardName"></h3>
       <div id="cardRole" dir="auto"></div>
+      <div id="cardDesc" dir="auto"></div>
       <h4>الأدوات</h4>
       <div class="row" id="cardTools"></div>
       <h4>الحالة الحالية</h4>
@@ -459,7 +467,7 @@
       <button id="flip">قلب اتجاه الوجه</button>
     </div>
 
-    <h2>الحالة الحية</h2>
+    <h2>الحالة الحية (مزامنة لحظية)</h2>
     <div id="live"></div>
     <div class="note" id="feed"></div>
     <div class="row" style="margin-top:6px"><button id="simulate">Simulate Working</button></div>
@@ -483,6 +491,7 @@
     import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
     // ---------- Config ----------
+    const FIREBASE_DB_URL = 'https://ai-office-3d-741c7-default-rtdb.firebaseio.com';
     const HEIGHT = 1.7;
     const WALK_SPEED = 1.3;
     const FADE = 0.3;
@@ -490,35 +499,46 @@
     const HOME_TARGET = new THREE.Vector3(0, 0.8, 0);
     const OVERVIEW_MIN_DISTANCE = 5;
     const FOCUS_MIN_DISTANCE = 1.5;
-    const FOCUS_DISTANCE = 2.6;      // horizontal distance from the character
+    const FOCUS_DISTANCE = 2.6;
     const FOCUS_CAMERA_Y = 2.35;
     const FOCUS_TARGET_Y = 1.15;
-    const FOCUS_YAW = Math.PI / 4.5; // three-quarter view, about 40 degrees
-    // Mobile: more side-on and farther, so the whole body clears the desk.
+    const FOCUS_YAW = Math.PI / 4.5;
     const MOBILE_FOCUS_DISTANCE = 3.7;
     const MOBILE_FOCUS_CAMERA_Y = 2.3;
     const MOBILE_FOCUS_TARGET_Y = 0.9;
     const MOBILE_FOCUS_YAW = THREE.MathUtils.degToRad(84);
     const MOBILE_OVERVIEW_ELEVATION = THREE.MathUtils.degToRad(55);
     const mobileQuery = matchMedia('(max-width: 768px)');
-    const isAdmin = new URLSearchParams(location.search).get('admin') === '1';
+    const isAdmin = location.pathname.replace(/\/+$/, '') === '/admin';
     document.body.classList.toggle('admin', isAdmin);
 
     const TEAM = [
       {
-        name: 'Omar', ar: 'عمر', role: 'Executive Assistant & Operations', tools: ['Gmail', 'Google Drive', 'Google Sheets'],
+        name: 'Omar', ar: 'عمر',
+        role: 'Executive Assistant & Operations',
+        desc: 'ينظم الإيميلات، يتابع الجداول والمهام اليومية، ويجهز التقارير السريعة.',
+        tools: ['Gmail', 'Google Drive', 'Google Sheets'],
         color: 0x3b82f6, desk: [-8, -3], seat: [5, -1.5]
       },
       {
-        name: 'Asmaa', ar: 'أسماء', role: 'Cloud Engineer (AWS & Serverless)', tools: ['AWS MCP', 'Python', 'CloudWatch'],
+        name: 'Asmaa', ar: 'أسماء',
+        role: 'Cloud Engineer (AWS & Serverless)',
+        desc: 'تدير بنية السحابة، خدمات AWS Serverless، ومراقبة الأداء والأمان.',
+        tools: ['AWS MCP', 'Python', 'CloudWatch'],
         color: 0xf59e0b, desk: [-4, -3], seat: [7, -1.5]
       },
       {
-        name: 'Saber', ar: 'صابر', role: 'Full-Stack Web Developer', tools: ['GitHub', 'Vercel', 'filesystem'],
+        name: 'Saber', ar: 'صابر',
+        role: 'Full-Stack Web Developer',
+        desc: 'يبني ويطور واجهات الويب التفاعلية، يربط الـ APIs، ويدير النشر على Vercel.',
+        tools: ['GitHub', 'Vercel', 'filesystem'],
         color: 0x10b981, desk: [-8, 3], seat: [5, 1.5]
       },
       {
-        name: 'Ahmed', ar: 'أحمد', role: 'Technical SEO, GEO & GenAI Search Specialist', tools: ['GSC', 'Ahrefs', 'Semrush', 'Google Drive'],
+        name: 'Ahmed', ar: 'أحمد',
+        role: 'Technical SEO, GEO & GenAI Search Specialist',
+        desc: 'يحلل الأداء في محركات البحث والذكاء الاصطناعي ويحسن الظهور التقني للمواقع.',
+        tools: ['GSC', 'Ahrefs', 'Semrush', 'Google Drive'],
         color: 0xec4899, desk: [-4, 3], seat: [7, 1.5]
       },
     ];
@@ -526,7 +546,7 @@
     // ---------- Renderer / scene ----------
     const stage = document.getElementById('stage');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdbeafe); // Modern bright sky/office backdrop
+    scene.background = new THREE.Color(0xdbeafe);
     scene.fog = new THREE.Fog(0xdbeafe, 28, 65);
 
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 150);
@@ -552,9 +572,8 @@
     // ---------- Responsive overview ----------
     const homePosition = HOME_POSITION.clone();
     const homeTarget = HOME_TARGET.clone();
-    let userMoved = false;       // don't yank the camera back after the visitor moved it
+    let userMoved = false;
 
-    // Portrait screens look along the long side of the office, from just far enough to fit the team.
     function updateHome() {
       if (!mobileQuery.matches || camera.aspect >= 1) {
         homePosition.copy(HOME_POSITION);
@@ -599,7 +618,7 @@
       onResize();
     }).observe(stage);
 
-    // ---------- Lighting (Bright Daylight Studio) ----------
+    // ---------- Lighting ----------
     scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.6));
     const sun = new THREE.DirectionalLight(0xfffbeb, 1.6);
     sun.position.set(10, 18, 12);
@@ -613,7 +632,7 @@
     fillLight.position.set(-12, 8, -10);
     scene.add(fillLight);
 
-    // ---------- Helpers for Office Architecture ----------
+    // ---------- Office Architecture ----------
     function box(w, h, d, color, x, y, z, opts = {}) {
       const mat = new THREE.MeshStandardMaterial({
         color,
@@ -657,7 +676,6 @@
       ctx.fillText(title, 28, 56);
       ctx.fillStyle = '#94a3b8'; ctx.font = '18px Segoe UI, sans-serif';
       lines.forEach((l, i) => ctx.fillText(l, 28, 108 + i * 36));
-      // Mini bars chart
       [0.4, 0.7, 0.55, 0.9, 0.65].forEach((v, i) => {
         ctx.fillStyle = accent;
         ctx.fillRect(310 + i * 34, 240 - v * 110, 22, v * 110);
@@ -691,112 +709,81 @@
       box(0.54, 0.08, 0.54, 0x334155, x, 0.44, z, { roughness: 0.5 });
       box(0.54, 0.58, 0.07, 0x1e293b, x, 0.78, z - facing * 0.27, { roughness: 0.5 });
       box(0.06, 0.36, 0.06, 0x64748b, x, 0.22, z, { metalness: 0.6, roughness: 0.3 });
-      // Base legs
       box(0.5, 0.04, 0.06, 0x334155, x, 0.04, z);
       box(0.06, 0.04, 0.5, 0x334155, x, 0.04, z);
     }
 
-    // ---------- Floor & Outer Modern Walls ----------
-    // Main spacious floor (light wood / warm stone)
     box(24, 0.12, 14, 0xe5e0d8, 0, -0.06, 0, { roughness: 0.75, castShadow: false });
-    // Subtle floor border
     box(24.4, 0.14, 14.4, 0xcbd5e1, 0, -0.08, 0, { castShadow: false });
-
-    // Back wall & left wall with modern baseboard
     box(24, 3.6, 0.2, 0xf8fafc, 0, 1.8, -7, { roughness: 0.9 });
     box(24, 0.14, 0.24, 0x334155, 0, 0.07, -7);
     box(0.2, 3.6, 14, 0xf1f5f9, -12, 1.8, 0, { roughness: 0.9 });
     box(0.24, 0.14, 14, 0x334155, -12, 0.07, 0);
 
-    // Wide modern panoramic windows on back wall (left side)
     glassPanel(8, 2.2, 0.08, -6.5, 2.0, -6.88);
     box(8.2, 0.1, 0.14, 0x0f172a, -6.5, 3.1, -6.88);
     box(8.2, 0.1, 0.14, 0x0f172a, -6.5, 0.9, -6.88);
     for (const wx of [-10.5, -6.5, -2.5]) box(0.1, 2.3, 0.14, 0x0f172a, wx, 2.0, -6.88);
 
-    // Agency wall branding behind desks
     const brandTex = makeScreenTexture('AI AGENCY HQ', ['• Omar — Executive Ops', '• Asmaa — AWS Cloud', '• Saber — Full-Stack Dev', '• Ahmed — Technical SEO & GEO'], '#2563eb');
-    const brandScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.8, 1.9),
-      new THREE.MeshBasicMaterial({ map: brandTex })
-    );
+    const brandScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.9), new THREE.MeshBasicMaterial({ map: brandTex }));
     brandScreen.position.set(0.3, 2.1, -6.87);
     scene.add(brandScreen);
     box(4.0, 2.05, 0.08, 0x0f172a, 0.3, 2.1, -6.92);
 
-    // ---------- Workstations Zone Rug ----------
     box(10.5, 0.015, 10, 0xcbd5e1, -6, 0.008, 0, { roughness: 0.95, castShadow: false });
+    box(7.8, 0.018, 8.2, 0x1e3a5f, 6.2, 0.009, 0, { roughness: 0.9, castShadow: false });
 
-    // ---------- Executive Meeting Room (Glass + Black Aluminum Frame + Door) ----------
-    box(7.8, 0.018, 8.2, 0x1e3a5f, 6.2, 0.009, 0, { roughness: 0.9, castShadow: false }); // Carpet
-
-    // Glass walls with black frames
     glassPanel(7.8, 2.6, 0.06, 6.2, 1.3, -4.1);
     glassPanel(7.8, 2.6, 0.06, 6.2, 1.3, 4.1);
-    glassPanel(0.06, 2.6, 3.1, 2.3, 1.3, -2.55); // Left front glass
-    glassPanel(0.06, 2.6, 3.1, 2.3, 1.3, 2.55);  // Right front glass
-    // Aluminum top & bottom rails
+    glassPanel(0.06, 2.6, 3.1, 2.3, 1.3, -2.55);
+    glassPanel(0.06, 2.6, 3.1, 2.3, 1.3, 2.55);
     for (const gz of [-4.1, 4.1]) {
       box(7.9, 0.09, 0.12, 0x0f172a, 6.2, 2.6, gz);
       box(7.9, 0.09, 0.12, 0x0f172a, 6.2, 0.045, gz);
     }
-    // Front wall frames + Door frame
     box(0.12, 0.09, 8.3, 0x0f172a, 2.3, 2.6, 0);
     for (const fz of [-4.1, -1.0, 1.0, 4.1]) box(0.12, 2.65, 0.1, 0x0f172a, 2.3, 1.32, fz);
-    // Semi-open glass door panel
     const door = glassPanel(0.05, 2.45, 0.95, 2.75, 1.22, -0.75);
     door.rotation.y = Math.PI / 5;
 
-    // Large Meeting Room Wall TV Screen (Right Wall)
     const tvTex = makeScreenTexture('Q4 STRATEGY & AI AGENTS', ['Status: All 4 Agents Active', 'Pipeline: Vercel + GitHub + AWS', 'SEO/GEO Visibility: +42%'], '#10b981');
-    const tvWall = box(0.16, 3.2, 8.2, 0xf8fafc, 10.1, 1.6, 0);
-    const tvFrame = box(0.12, 1.9, 3.4, 0x0f172a, 9.95, 1.8, 0);
-    const tvScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 1.72),
-      new THREE.MeshBasicMaterial({ map: tvTex })
-    );
+    box(0.16, 3.2, 8.2, 0xf8fafc, 10.1, 1.6, 0);
+    box(0.12, 1.9, 3.4, 0x0f172a, 9.95, 1.8, 0);
+    const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.72), new THREE.MeshBasicMaterial({ map: tvTex }));
     tvScreen.position.set(9.88, 1.8, 0);
     tvScreen.rotation.y = -Math.PI / 2;
     scene.add(tvScreen);
 
-    // Modern Conference Table
     box(4.2, 0.09, 2.0, 0x78350f, 6.0, 0.74, 0, { roughness: 0.4 });
     box(0.35, 0.7, 0.9, 0x1e293b, 4.7, 0.35, 0);
     box(0.35, 0.7, 0.9, 0x1e293b, 7.3, 0.35, 0);
 
-    // Decorative laptops on meeting table
     for (const [lx, lz, rot] of [[5.0, -0.5, 0], [7.0, 0.5, Math.PI]]) {
       box(0.38, 0.02, 0.26, 0xcbd5e1, lx, 0.8, lz);
-      const lid = box(0.38, 0.24, 0.02, 0x0f172a, lx, 0.92, lz + (rot ? 0.13 : -0.13));
+      box(0.38, 0.24, 0.02, 0x0f172a, lx, 0.92, lz + (rot ? 0.13 : -0.13));
     }
 
-    // ---------- Workstations (Desks, Dual Monitors, Props) ----------
     for (const p of TEAM) {
       const [x, z] = p.desk;
-      // Wood desktop + steel legs
       box(1.9, 0.07, 0.9, 0xc28a5a, x, 0.74, z, { roughness: 0.55 });
       for (const dx of [-0.85, 0.85]) box(0.08, 0.72, 0.78, 0x1e293b, x + dx, 0.36, z);
-      // Dual Glowing Monitors
       for (const mx of [-0.36, 0.36]) {
         box(0.62, 0.38, 0.04, 0x0f172a, x + mx, 1.05, z - 0.24);
         box(0.56, 0.32, 0.01, p.color, x + mx, 1.05, z - 0.215, { emissive: p.color, emissiveIntensity: 0.55 });
         box(0.06, 0.12, 0.06, 0x334155, x + mx, 0.82, z - 0.24);
       }
-      // Keyboard + Mousepad
       box(0.52, 0.02, 0.18, 0x1e293b, x, 0.79, z + 0.12);
       box(0.18, 0.01, 0.22, p.color, x + 0.42, 0.785, z + 0.12);
-      // Desk & Meeting Chairs
       chair(x, z + 0.75, -1);
       chair(p.seat[0], p.seat[1], p.seat[1] < 0 ? 1 : -1);
     }
 
-    // ---------- Plants & Lounge Decor ----------
     addPlant(-11.1, -5.9, 1.3);
     addPlant(-11.1, 5.8, 1.2);
     addPlant(1.3, -5.8, 1.1);
     addPlant(9.2, -3.4, 1.0);
     addPlant(9.2, 3.4, 1.0);
-    // Modern waiting sofa near entrance
     box(2.2, 0.4, 0.85, 0x334155, -0.5, 0.2, 5.4, { roughness: 0.8 });
     box(2.2, 0.45, 0.2, 0x1e293b, -0.5, 0.62, 5.72, { roughness: 0.8 });
 
@@ -952,6 +939,54 @@
       refresh(a);
     }
 
+    // ---------- Firebase Real-time Sync ----------
+    async function pushAgentState(a, status, task = a.task || '') {
+      const payload = { status, task, updatedAt: Date.now() };
+      a.file = { status, task };
+      updateStatus(a);
+      try {
+        await fetch(`${FIREBASE_DB_URL}/office/${a.name}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } catch (err) {
+        console.warn('Firebase sync error:', err);
+      }
+    }
+
+    async function pushAllState(status, task = '') {
+      const body = {};
+      const now = Date.now();
+      for (const a of agents) {
+        body[a.name] = { status, task, updatedAt: now };
+        a.file = { status, task };
+        updateStatus(a);
+      }
+      try {
+        await fetch(`${FIREBASE_DB_URL}/office.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      } catch (err) {
+        console.warn('Firebase batch sync error:', err);
+      }
+    }
+
+    function applyRemoteData(data) {
+      if (!data || typeof data !== 'object') return;
+      for (const a of agents) {
+        const entry = data[a.name];
+        if (!entry) continue;
+        const st = STATUSES.includes(entry.status) ? entry.status : 'idle';
+        const tk = typeof entry.task === 'string' ? entry.task.slice(0, 120) : '';
+        a.file = { status: st, task: tk };
+      }
+      agents.forEach(updateStatus);
+      $('feed').textContent = 'متصل لايف بـ Firebase';
+    }
+
     function setupModel(a, gltf) {
       const model = gltf.scene;
       model.traverse(o => {
@@ -959,10 +994,6 @@
         o.castShadow = true;
         o.frustumCulled = false;
       });
-
-      console.group(`[${a.name}] ${gltf.animations.length} animation clip(s)`);
-      gltf.animations.forEach((c, i) => console.log(`${i}: "${c.name}" (${c.duration.toFixed(2)}s)`));
-      console.groupEnd();
 
       const seen = new Set();
       a.clips = gltf.animations.map((c, i) => {
@@ -1106,7 +1137,7 @@
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const card = $('card');
     let focused = null;
-    let tween = null;           // 'focus' | 'home' | null
+    let tween = null;
     let wasWalking = false;
     const lastPosition = new THREE.Vector3();
 
@@ -1116,8 +1147,9 @@
       if (!a) return;
       const compact = mobileQuery.matches;
       card.style.setProperty('--c', `#${a.color.toString(16).padStart(6, '0')}`);
-      $('cardName').textContent = compact ? `${a.name} · ${a.ar}` : `${a.name} (${a.ar})`;
+      $('cardName').textContent = `${a.name} · ${a.ar}`;
       $('cardRole').textContent = a.role;
+      $('cardDesc').textContent = a.desc || '';
       $('cardTools').replaceChildren(...a.tools.map(t => {
         const s = document.createElement('span');
         s.className = 'chip';
@@ -1126,7 +1158,7 @@
       }));
       $('cardStatus').textContent = (compact ? SHORT_STATUS_LABELS : STATUS_LABELS)[a.status] || a.status;
       $('cardStatus').dataset.status = a.status;
-      $('cardTask').textContent = a.task || a.lastTask || 'مفيش مهام مسجلة';
+      $('cardTask').textContent = a.task || a.lastTask || 'متاح ومستعد للمهام الجديدة';
     }
 
     function focusAgent(a) {
@@ -1155,10 +1187,8 @@
     function updateCamera(dt) {
       if (focused) {
         const { root, walking } = focused;
-        // Re-frame the face once the character stops walking.
         if (wasWalking && !walking) tween = 'focus';
         wasWalking = walking;
-        // Without a tween, follow the character but keep the user's orbit angle.
         if (!tween) {
           offsetVector.subVectors(root.position, lastPosition);
           camera.position.add(offsetVector);
@@ -1177,7 +1207,6 @@
           : a.goal === 0 ? Math.PI : (a.seat[1] < 0 ? 0 : Math.PI);
         let yaw = FOCUS_YAW, distance = FOCUS_DISTANCE, cameraY = FOCUS_CAMERA_Y, targetY = FOCUS_TARGET_Y;
         if (mobileQuery.matches) {
-          // Look from the side that has no neighbouring desk or wall in the way.
           const wantX = a.goal === 0 && a.desk[0] < -6 ? -1 : a.goal === 0 ? 1 : -1;
           yaw = MOBILE_FOCUS_YAW * (Math.sign(Math.cos(heading)) || 1) * wantX;
           distance = MOBILE_FOCUS_DISTANCE;
@@ -1195,7 +1224,6 @@
         goalPosition.copy(homePosition);
       }
 
-      // Interpolate in spherical coordinates so the camera orbits instead of cutting through.
       const k = reducedMotion.matches ? 1 : 1 - Math.exp(-4 * dt);
       currentOrbit.setFromVector3(offsetVector.subVectors(camera.position, controls.target));
       goalOrbit.setFromVector3(offsetVector.subVectors(goalPosition, goalTarget));
@@ -1217,16 +1245,16 @@
 
     function positionCard() {
       if (!focused) return;
-      if (mobileQuery.matches) { card.style.translate = ''; return; }   // docked by CSS
+      if (mobileQuery.matches) { card.style.translate = ''; return; }
       const w = stage.clientWidth, h = stage.clientHeight;
       const cw = card.offsetWidth, ch = card.offsetHeight;
-      let x = 10, y = h - ch - 10;   // narrow stage: dock at the bottom
+      let x = 10, y = h - ch - 10;
       if (w >= 560) {
         side.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.5);
         head.copy(focused.root.position).setY(1.35).add(side).project(camera);
         x = (head.x + 1) / 2 * w;
         y = (1 - head.y) / 2 * h - ch / 2;
-        if (x + cw > w - 10) {       // no room on the right: flip to the left
+        if (x + cw > w - 10) {
           head.copy(focused.root.position).setY(1.35).sub(side).project(camera);
           x = (head.x + 1) / 2 * w - cw;
         }
@@ -1236,7 +1264,6 @@
       card.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
     }
 
-    // Shift the rendered view up so the character is centred in the space above the bottom bar.
     let viewShift = 0;
     function updateViewShift(dt) {
       const goal = focused && mobileQuery.matches ? (card.offsetHeight + 10) / 2 : 0;
@@ -1264,16 +1291,16 @@
     $('gear').onclick = () => setDrawer(!$('panel').classList.contains('open'));
     addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
 
-    // A manual drag or wheel takes over from a running transition.
     controls.addEventListener('start', () => { tween = null; });
     $('resetView').onclick = resetView;
     $('cardClose').onclick = resetView;
     addEventListener('keydown', e => { if (e.key === 'Escape' && focused) resetView(); });
 
-    $('goMeet').onclick = () => send(selected, true);
-    $('goDesk').onclick = () => send(selected, false);
-    $('allMeet').onclick = () => agents.forEach(a => send(a, true));
-    $('allDesk').onclick = () => agents.forEach(a => send(a, false));
+    // Admin actions now broadcast live via Firebase!
+    $('goMeet').onclick = () => { send(selected, true); if (isAdmin) pushAgentState(selected, 'meeting', 'في اجتماع الآن'); };
+    $('goDesk').onclick = () => { send(selected, false); if (isAdmin) pushAgentState(selected, 'idle', ''); };
+    $('allMeet').onclick = () => { agents.forEach(a => send(a, true)); if (isAdmin) pushAllState('meeting', 'اجتماع الفريق'); };
+    $('allDesk').onclick = () => { agents.forEach(a => send(a, false)); if (isAdmin) pushAllState('idle', ''); };
     $('auto').onclick = () => { selected.preview = null; refresh(selected); };
     $('flip').onclick = () => {
       selected.prefs.flip = !selected.prefs.flip;
@@ -1284,14 +1311,13 @@
 
     // ---------- Live status ----------
     const STATUSES = ['idle', 'working', 'meeting', 'done'];
-const DONE_BADGE_MS = 15000;
-const PRESENT_MS = 8000;      // time spent in the meeting room before returning
+    const DONE_BADGE_MS = 15000;
+    const PRESENT_MS = 8000;
     const SIM_TASK = 'تجربة: تحديث الصفحة الرئيسية';
 
-    // Applies the simulation (if running) or the file state to the scene.
     function updateStatus(a) {
       const now = Date.now();
-      if (a.sim && now - a.sim >= 35000) a.sim = null;   // 20 s working, then 15 s done
+      if (a.sim && now - a.sim >= 35000) a.sim = null;
       const next = a.sim ? { status: now - a.sim < 20000 ? 'working' : 'done', task: SIM_TASK } : a.file;
 
       const key = `${next.status}|${next.task}`;
@@ -1301,25 +1327,22 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
         Object.assign(a, { key, status: next.status, task: next.task });
         if (next.task) a.lastTask = next.task;
         if (a.status === 'done') { a.doneUntil = now + DONE_BADGE_MS; a.doneTask = a.task; }
-    // A new job or meeting cancels any pending presentation.
-    if (a.status === 'working' || a.status === 'meeting') { a.presenting = false; a.returnAt = 0; }
-    if (a.status === 'working') a.doneUntil = 0;
-    // Finished a task: walk to the meeting room to present the result.
-    if (previous === 'working' && a.status === 'done') { a.presenting = true; a.returnAt = 0; send(a, true); }
+        if (a.status === 'working' || a.status === 'meeting') { a.presenting = false; a.returnAt = 0; }
+        if (a.status === 'working') a.doneUntil = 0;
+        if (previous === 'working' && a.status === 'done') { a.presenting = true; a.returnAt = 0; send(a, true); }
         if (a.status === 'meeting' && previous !== 'meeting') send(a, true);
         if (a.status === 'idle' && previous === 'meeting') send(a, false);
       }
       if (a.status === 'working' && a.goal !== 0) send(a, false);
 
-  // After arriving, stay for a moment, then go back to the desk.
-  if (a.presenting) {
-    if (a.goal === 0) { a.presenting = false; a.returnAt = 0; }   // sent back manually
-    else if (!a.walking && !a.returnAt) a.returnAt = now + PRESENT_MS;
-    else if (a.returnAt && now >= a.returnAt) { a.presenting = false; a.returnAt = 0; send(a, false); }
-  }
+      if (a.presenting) {
+        if (a.goal === 0) { a.presenting = false; a.returnAt = 0; }
+        else if (!a.walking && !a.returnAt) a.returnAt = now + PRESENT_MS;
+        else if (a.returnAt && now >= a.returnAt) { a.presenting = false; a.returnAt = 0; send(a, false); }
+      }
 
       const working = a.status === 'working';
-      const done = !working && now < a.doneUntil;   // stays for the full time even if the file moves on
+      const done = !working && now < a.doneUntil;
       a.dot.element.dataset.state = working ? 'working' : done ? 'done' : a.status;
       a.ring.visible = working;
       a.badge.visible = working || done;
@@ -1330,40 +1353,63 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
       if (changed && selected === a) renderPanel();
     }
 
-    async function poll() {
+    // Listen to Firebase Realtime Database via Server-Sent Events (SSE) with polling fallback
+    function startLiveSync() {
+      const url = `${FIREBASE_DB_URL}/office.json`;
+      fetch(url, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(data => applyRemoteData(data))
+        .catch(() => { });
+
       try {
-        const response = await fetch('./status.json', { cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        for (const a of agents) {
-          const entry = data?.[a.name];
-          a.file = {
-            status: STATUSES.includes(entry?.status) ? entry.status : 'idle',
-            task: typeof entry?.task === 'string' ? entry.task.slice(0, 80) : '',
-          };
-        }
-        $('feed').textContent = '';
-      } catch (err) {
-        // Keep the last good state (the file may be half-written).
-        $('feed').textContent = `تعذر قراءة status.json (${err.message})`;
+        const es = new EventSource(url);
+        es.addEventListener('put', e => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (msg.path === '/' && msg.data) applyRemoteData(msg.data);
+            else if (msg.path && msg.data) {
+              const name = msg.path.replace('/', '');
+              const a = agents.find(x => x.name === name);
+              if (a) {
+                a.file = {
+                  status: STATUSES.includes(msg.data.status) ? msg.data.status : 'idle',
+                  task: typeof msg.data.task === 'string' ? msg.data.task.slice(0, 120) : '',
+                };
+                updateStatus(a);
+              }
+            }
+          } catch { }
+        });
+        es.addEventListener('patch', e => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (msg.data) applyRemoteData(msg.data);
+          } catch { }
+        });
+        es.onerror = () => {
+          $('feed').textContent = 'جاري إعادة الاتصال المباشر...';
+        };
+      } catch {
+        setInterval(() => {
+          fetch(url, { cache: 'no-store' }).then(r => r.json()).then(applyRemoteData).catch(() => { });
+        }, 2000);
       }
-      agents.forEach(updateStatus);
-      setTimeout(poll, 2000);
     }
-    poll();
+    startLiveSync();
     setInterval(() => agents.forEach(updateStatus), 250);
 
     $('simulate').onclick = () => {
       const a = selected;
       if (a.sim) {
         a.sim = null;
+        if (isAdmin) pushAgentState(a, 'idle', '');
       } else {
-        // Start from the meeting room so the walk back to the desk is visible.
         if (a.goal === 0 && !a.walking) {
           a.s = a.goal = a.path.total;
           a.root.position.copy(a.path.pts.at(-1));
         }
         a.sim = Date.now();
+        if (isAdmin) pushAgentState(a, 'working', SIM_TASK);
       }
       updateStatus(a);
       renderPanel();
@@ -1373,7 +1419,6 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
     const pointers = new Set();
     let down = null;
 
-    // Fingers are less precise than a mouse: accept a tap close to a head or body.
     function nearestAgent(x, y, radius) {
       const v = new THREE.Vector3();
       let best = null, bestDistance = radius;
@@ -1389,7 +1434,7 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
 
     renderer.domElement.addEventListener('pointerdown', e => {
       pointers.add(e.pointerId);
-      down = pointers.size === 1 ? [e.clientX, e.clientY] : null;   // pinch is never a tap
+      down = pointers.size === 1 ? [e.clientX, e.clientY] : null;
     });
     addEventListener('pointercancel', e => { pointers.delete(e.pointerId); down = null; });
     addEventListener('pointerup', e => { pointers.delete(e.pointerId); });
@@ -1432,7 +1477,7 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
       const dt = Math.min(clock.getDelta(), 0.1);
       const pulse = (Math.sin(clock.elapsedTime * 4) + 1) / 2;
       for (const a of agents) {
-        a.dot.visible = !focused || a === focused;   // keep the close-up clean
+        a.dot.visible = !focused || a === focused;
         a.ring.scale.setScalar(1 + pulse * 0.25);
         a.ring.material.opacity = 0.9 - pulse * 0.55;
         move(a, dt);
