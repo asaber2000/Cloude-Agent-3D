@@ -1,0 +1,19 @@
+# Local backups and temporary files
+index.backup.html
+*.backup.*
+*.bak
+*.tmp
+*.swp
+*~
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Tooling and secrets
+node_modules/
+.vercel/
+.env
+.env.*

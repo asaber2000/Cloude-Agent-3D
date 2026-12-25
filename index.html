@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Office - 3D Virtual Workspace</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      background: #e2e8f0;
+      color: #e2e8f0;
+      font: 14px/1.6 "Segoe UI", Tahoma, sans-serif;
+    }
+
+    #stage {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #stage canvas {
+      display: block;
+    }
+
+    #panel {
+      width: 320px;
+      overflow-y: auto;
+      padding: 16px;
+      background: #0f172a;
+      border-inline-start: 1px solid #1e293b;
+      box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+    }
+
+    h1 {
+      font-size: 18px;
+      margin-bottom: 10px;
+      color: #f8fafc;
+    }
+
+    h2 {
+      font-size: 13px;
+      color: #94a3b8;
+      margin: 16px 0 6px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button,
+    select {
+      font: inherit;
+      color: #f1f5f9;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    button {
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    button:hover {
+      border-color: #38bdf8;
+      background: #273549;
+    }
+
+    button.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    select {
+      width: 100%;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .chip {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 99px;
+      padding: 2px 10px;
+      font-size: 12px;
+      color: #38bdf8;
+    }
+
+    .note {
+      font-size: 12px;
+      color: #fbbf24;
+      margin-top: 6px;
+    }
+
+    .tag {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .badge {
+      max-width: 220px;
+      text-align: center;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #fff;
+      background: rgba(15, 23, 42, .92);
+      border: 2px solid var(--c);
+      pointer-events: none;
+      animation: glow 1.4s ease-in-out infinite;
+    }
+
+    .badge.done {
+      border-color: #22c55e;
+      --c: #22c55e !important;
+    }
+
+    @keyframes glow {
+
+      0%,
+      100% {
+        box-shadow: 0 0 4px var(--c);
+      }
+
+      50% {
+        box-shadow: 0 0 18px var(--c);
+      }
+    }
+
+    #resetView {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    #card {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 260px;
+      max-height: calc(100% - 20px);
+      overflow-y: auto;
+      padding: 14px 16px;
+      background: rgba(15, 23, 42, .94);
+      border: 1px solid #334155;
+      border-top: 3px solid var(--c, #38bdf8);
+      border-radius: 14px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, .35);
+      z-index: 50;
+      animation: cardIn .25s ease-out;
+    }
+
+    #card[hidden] {
+      display: none;
+    }
+
+    #card h3 {
+      font-size: 16px;
+      color: #f8fafc;
+      padding-inline-end: 34px;
+    }
+
+    #card h4 {
+      font-size: 11px;
+      color: #94a3b8;
+      margin: 10px 0 4px;
+    }
+
+    #cardRole {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    #cardClose {
+      position: absolute;
+      top: 8px;
+      inset-inline-end: 8px;
+      padding: 0 8px;
+    }
+
+    #cardStatus {
+      display: inline-block;
+      border-radius: 99px;
+      padding: 1px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f172a;
+      background: #94a3b8;
+    }
+
+    #cardStatus[data-status="working"] {
+      background: #fbbf24;
+    }
+
+    #cardStatus[data-status="done"] {
+      background: #22c55e;
+    }
+
+    #cardStatus[data-status="meeting"] {
+      background: #38bdf8;
+    }
+
+    #cardTask {
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        scale: .94;
+      }
+    }
+
+    #error {
+      position: absolute;
+      inset: 12px 12px auto 12px;
+      display: none;
+      background: #7f1d1d;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      white-space: pre-line;
+      z-index: 10;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        flex-direction: column;
+      }
+
+      #panel {
+        width: 100%;
+        height: 45vh;
+      }
+    }
+  </style>
+  <script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+
+<body>
+  <main id="stage">
+    <div id="error"></div>
+    <div id="card" role="dialog" aria-labelledby="cardName" hidden>
+      <button id="cardClose" type="button" aria-label="إغلاق">×</button>
+      <h3 id="cardName"></h3>
+      <div id="cardRole" dir="auto"></div>
+      <h4>الأدوات</h4>
+      <div class="row" id="cardTools"></div>
+      <h4>الحالة الحالية</h4>
+      <span id="cardStatus"></span>
+      <h4>آخر مهمة</h4>
+      <div id="cardTask" dir="auto"></div>
+    </div>
+  </main>
+
+  <aside id="panel">
+    <h1>AI Office</h1>
+    <div class="row">
+      <button id="allMeet">الكل للاجتماع</button>
+      <button id="allDesk">الكل للمكاتب</button>
+    </div>
+    <button id="resetView" type="button">نظرة عامة على المكتب</button>
+    <h2>الفريق</h2>
+    <div class="row" id="roster"></div>
+
+    <h2 id="name"></h2>
+    <div id="role"></div>
+    <div class="row" id="tools" style="margin-top:6px"></div>
+    <div class="note" id="status"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="goMeet">روح الاجتماع</button>
+      <button id="goDesk">ارجع المكتب</button>
+      <button id="flip">قلب اتجاه الوجه</button>
+    </div>
+
+    <h2>الحالة الحية</h2>
+    <div id="live"></div>
+    <div class="note" id="feed"></div>
+    <div class="row" style="margin-top:6px"><button id="simulate">Simulate Working</button></div>
+
+    <h2>الحركات داخل الملف (اضغط للتجربة)</h2>
+    <div class="row" id="clips"></div>
+    <div class="row" style="margin-top:6px"><button id="auto">رجوع للتلقائي</button></div>
+
+    <h2>تحديد حركة كل حالة</h2>
+    <label>المشي <select data-slot="walk"></select></label>
+    <label>في المكتب <select data-slot="desk"></select></label>
+    <label>في الاجتماع <select data-slot="meeting"></select></label>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    // ---------- Config ----------
+    const HEIGHT = 1.7;
+    const WALK_SPEED = 1.3;
+    const FADE = 0.3;
+    const HOME_POSITION = new THREE.Vector3(-2, 12.5, 18);
+    const HOME_TARGET = new THREE.Vector3(0, 0.8, 0);
+    const OVERVIEW_MIN_DISTANCE = 5;
+    const FOCUS_MIN_DISTANCE = 1.5;
+    const FOCUS_DISTANCE = 2.6;      // horizontal distance from the character
+    const FOCUS_CAMERA_Y = 2.35;
+    const FOCUS_TARGET_Y = 1.15;
+    const FOCUS_YAW = Math.PI / 4.5; // three-quarter view, about 40 degrees
+
+    const TEAM = [
+      {
+        name: 'Omar', ar: 'عمر', role: 'Executive Assistant & Operations', tools: ['Gmail', 'Google Drive', 'Google Sheets'],
+        color: 0x3b82f6, desk: [-8, -3], seat: [5, -1.5]
+      },
+      {
+        name: 'Asmaa', ar: 'أسماء', role: 'Cloud Engineer (AWS & Serverless)', tools: ['AWS MCP', 'Python', 'CloudWatch'],
+        color: 0xf59e0b, desk: [-4, -3], seat: [7, -1.5]
+      },
+      {
+        name: 'Saber', ar: 'صابر', role: 'Full-Stack Web Developer', tools: ['GitHub', 'Vercel', 'filesystem'],
+        color: 0x10b981, desk: [-8, 3], seat: [5, 1.5]
+      },
+      {
+        name: 'Ahmed', ar: 'أحمد', role: 'Technical SEO, GEO & GenAI Search Specialist', tools: ['GSC', 'Ahrefs', 'Semrush', 'Google Drive'],
+        color: 0xec4899, desk: [-4, 3], seat: [7, 1.5]
+      },
+    ];
+
+    // ---------- Renderer / scene ----------
+    const stage = document.getElementById('stage');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbeafe); // Modern bright sky/office backdrop
+    scene.fog = new THREE.Fog(0xdbeafe, 28, 65);
+
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 150);
+    camera.position.copy(HOME_POSITION);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    stage.appendChild(renderer.domElement);
+
+    const labels = new CSS2DRenderer();
+    Object.assign(labels.domElement.style, { position: 'absolute', top: '0', left: '0', direction: 'ltr', pointerEvents: 'none' });
+    stage.appendChild(labels.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(HOME_TARGET);
+    controls.maxPolarAngle = Math.PI / 2.05;
+    controls.minDistance = OVERVIEW_MIN_DISTANCE;
+    controls.maxDistance = 35;
+    controls.enableDamping = true;
+
+    new ResizeObserver(() => {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      labels.setSize(w, h);
+    }).observe(stage);
+
+    // ---------- Lighting (Bright Daylight Studio) ----------
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.6));
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.6);
+    sun.position.set(10, 18, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.0005;
+    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12 });
+    scene.add(sun);
+
+    const fillLight = new THREE.DirectionalLight(0xbfdbfe, 0.6);
+    fillLight.position.set(-12, 8, -10);
+    scene.add(fillLight);
+
+    // ---------- Helpers for Office Architecture ----------
+    function box(w, h, d, color, x, y, z, opts = {}) {
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: opts.roughness ?? 0.7,
+        metalness: opts.metalness ?? 0.05,
+        transparent: (opts.opacity ?? 1) < 1,
+        opacity: opts.opacity ?? 1,
+        emissive: opts.emissive ?? 0x000000,
+        emissiveIntensity: opts.emissiveIntensity ?? 0,
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = opts.castShadow ?? ((opts.opacity ?? 1) === 1);
+      mesh.receiveShadow = opts.receiveShadow ?? true;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    function glassPanel(w, h, d, x, y, z) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.05,
+        metalness: 0.1,
+        transmission: 0.3,
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      return mesh;
+    }
+
+    function makeScreenTexture(title, lines, accent = '#38bdf8') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 288;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = accent; ctx.fillRect(0, 0, c.width, 8);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 28px Segoe UI, sans-serif';
+      ctx.fillText(title, 28, 56);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '18px Segoe UI, sans-serif';
+      lines.forEach((l, i) => ctx.fillText(l, 28, 108 + i * 36));
+      // Mini bars chart
+      [0.4, 0.7, 0.55, 0.9, 0.65].forEach((v, i) => {
+        ctx.fillStyle = accent;
+        ctx.fillRect(310 + i * 34, 240 - v * 110, 22, v * 110);
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    function addPlant(x, z, scale = 1) {
+      const g = new THREE.Group();
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.45, 16), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 }));
+      pot.position.y = 0.225; pot.castShadow = true; pot.receiveShadow = true;
+      g.add(pot);
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 12), new THREE.MeshStandardMaterial({ color: 0x3b2f2f }));
+      soil.position.y = 0.43; g.add(soil);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), leafMat);
+        leaf.scale.set(0.65, 1.5, 0.35);
+        leaf.position.set(Math.cos(a) * 0.16, 0.75 + (i % 2) * 0.18, Math.sin(a) * 0.16);
+        leaf.rotation.set(0.3 * Math.cos(a), a, 0.3 * Math.sin(a));
+        leaf.castShadow = true;
+        g.add(leaf);
+      }
+      g.position.set(x, 0, z);
+      g.scale.setScalar(scale);
+      scene.add(g);
+    }
+
+    function chair(x, z, facing) {
+      box(0.54, 0.08, 0.54, 0x334155, x, 0.44, z, { roughness: 0.5 });
+      box(0.54, 0.58, 0.07, 0x1e293b, x, 0.78, z - facing * 0.27, { roughness: 0.5 });
+      box(0.06, 0.36, 0.06, 0x64748b, x, 0.22, z, { metalness: 0.6, roughness: 0.3 });
+      // Base legs
+      box(0.5, 0.04, 0.06, 0x334155, x, 0.04, z);
+      box(0.06, 0.04, 0.5, 0x334155, x, 0.04, z);
+    }
+
+    // ---------- Floor & Outer Modern Walls ----------
+    // Main spacious floor (light wood / warm stone)
+    box(24, 0.12, 14, 0xe5e0d8, 0, -0.06, 0, { roughness: 0.75, castShadow: false });
+    // Subtle floor border
+    box(24.4, 0.14, 14.4, 0xcbd5e1, 0, -0.08, 0, { castShadow: false });
+
+    // Back wall & left wall with modern baseboard
+    box(24, 3.6, 0.2, 0xf8fafc, 0, 1.8, -7, { roughness: 0.9 });
+    box(24, 0.14, 0.24, 0x334155, 0, 0.07, -7);
+    box(0.2, 3.6, 14, 0xf1f5f9, -12, 1.8, 0, { roughness: 0.9 });
+    box(0.24, 0.14, 14, 0x334155, -12, 0.07, 0);
+
+    // Wide modern panoramic windows on back wall (left side)
+    glassPanel(8, 2.2, 0.08, -6.5, 2.0, -6.88);
+    box(8.2, 0.1, 0.14, 0x0f172a, -6.5, 3.1, -6.88);
+    box(8.2, 0.1, 0.14, 0x0f172a, -6.5, 0.9, -6.88);
+    for (const wx of [-10.5, -6.5, -2.5]) box(0.1, 2.3, 0.14, 0x0f172a, wx, 2.0, -6.88);
+
+    // Agency wall branding behind desks
+    const brandTex = makeScreenTexture('AI AGENCY HQ', ['• Omar — Executive Ops', '• Asmaa — AWS Cloud', '• Saber — Full-Stack Dev', '• Ahmed — Technical SEO & GEO'], '#2563eb');
+    const brandScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 1.9),
+      new THREE.MeshBasicMaterial({ map: brandTex })
+    );
+    brandScreen.position.set(0.3, 2.1, -6.87);
+    scene.add(brandScreen);
+    box(4.0, 2.05, 0.08, 0x0f172a, 0.3, 2.1, -6.92);
+
+    // ---------- Workstations Zone Rug ----------
+    box(10.5, 0.015, 10, 0xcbd5e1, -6, 0.008, 0, { roughness: 0.95, castShadow: false });
+
+    // ---------- Executive Meeting Room (Glass + Black Aluminum Frame + Door) ----------
+    box(7.8, 0.018, 8.2, 0x1e3a5f, 6.2, 0.009, 0, { roughness: 0.9, castShadow: false }); // Carpet
+
+    // Glass walls with black frames
+    glassPanel(7.8, 2.6, 0.06, 6.2, 1.3, -4.1);
+    glassPanel(7.8, 2.6, 0.06, 6.2, 1.3, 4.1);
+    glassPanel(0.06, 2.6, 3.1, 2.3, 1.3, -2.55); // Left front glass
+    glassPanel(0.06, 2.6, 3.1, 2.3, 1.3, 2.55);  // Right front glass
+    // Aluminum top & bottom rails
+    for (const gz of [-4.1, 4.1]) {
+      box(7.9, 0.09, 0.12, 0x0f172a, 6.2, 2.6, gz);
+      box(7.9, 0.09, 0.12, 0x0f172a, 6.2, 0.045, gz);
+    }
+    // Front wall frames + Door frame
+    box(0.12, 0.09, 8.3, 0x0f172a, 2.3, 2.6, 0);
+    for (const fz of [-4.1, -1.0, 1.0, 4.1]) box(0.12, 2.65, 0.1, 0x0f172a, 2.3, 1.32, fz);
+    // Semi-open glass door panel
+    const door = glassPanel(0.05, 2.45, 0.95, 2.75, 1.22, -0.75);
+    door.rotation.y = Math.PI / 5;
+
+    // Large Meeting Room Wall TV Screen (Right Wall)
+    const tvTex = makeScreenTexture('Q4 STRATEGY & AI AGENTS', ['Status: All 4 Agents Active', 'Pipeline: Vercel + GitHub + AWS', 'SEO/GEO Visibility: +42%'], '#10b981');
+    const tvWall = box(0.16, 3.2, 8.2, 0xf8fafc, 10.1, 1.6, 0);
+    const tvFrame = box(0.12, 1.9, 3.4, 0x0f172a, 9.95, 1.8, 0);
+    const tvScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 1.72),
+      new THREE.MeshBasicMaterial({ map: tvTex })
+    );
+    tvScreen.position.set(9.88, 1.8, 0);
+    tvScreen.rotation.y = -Math.PI / 2;
+    scene.add(tvScreen);
+
+    // Modern Conference Table
+    box(4.2, 0.09, 2.0, 0x78350f, 6.0, 0.74, 0, { roughness: 0.4 });
+    box(0.35, 0.7, 0.9, 0x1e293b, 4.7, 0.35, 0);
+    box(0.35, 0.7, 0.9, 0x1e293b, 7.3, 0.35, 0);
+
+    // Decorative laptops on meeting table
+    for (const [lx, lz, rot] of [[5.0, -0.5, 0], [7.0, 0.5, Math.PI]]) {
+      box(0.38, 0.02, 0.26, 0xcbd5e1, lx, 0.8, lz);
+      const lid = box(0.38, 0.24, 0.02, 0x0f172a, lx, 0.92, lz + (rot ? 0.13 : -0.13));
+    }
+
+    // ---------- Workstations (Desks, Dual Monitors, Props) ----------
+    for (const p of TEAM) {
+      const [x, z] = p.desk;
+      // Wood desktop + steel legs
+      box(1.9, 0.07, 0.9, 0xc28a5a, x, 0.74, z, { roughness: 0.55 });
+      for (const dx of [-0.85, 0.85]) box(0.08, 0.72, 0.78, 0x1e293b, x + dx, 0.36, z);
+      // Dual Glowing Monitors
+      for (const mx of [-0.36, 0.36]) {
+        box(0.62, 0.38, 0.04, 0x0f172a, x + mx, 1.05, z - 0.24);
+        box(0.56, 0.32, 0.01, p.color, x + mx, 1.05, z - 0.215, { emissive: p.color, emissiveIntensity: 0.55 });
+        box(0.06, 0.12, 0.06, 0x334155, x + mx, 0.82, z - 0.24);
+      }
+      // Keyboard + Mousepad
+      box(0.52, 0.02, 0.18, 0x1e293b, x, 0.79, z + 0.12);
+      box(0.18, 0.01, 0.22, p.color, x + 0.42, 0.785, z + 0.12);
+      // Desk & Meeting Chairs
+      chair(x, z + 0.75, -1);
+      chair(p.seat[0], p.seat[1], p.seat[1] < 0 ? 1 : -1);
+    }
+
+    // ---------- Plants & Lounge Decor ----------
+    addPlant(-11.1, -5.9, 1.3);
+    addPlant(-11.1, 5.8, 1.2);
+    addPlant(1.3, -5.8, 1.1);
+    addPlant(9.2, -3.4, 1.0);
+    addPlant(9.2, 3.4, 1.0);
+    // Modern waiting sofa near entrance
+    box(2.2, 0.4, 0.85, 0x334155, -0.5, 0.2, 5.4, { roughness: 0.8 });
+    box(2.2, 0.45, 0.2, 0x1e293b, -0.5, 0.62, 5.72, { roughness: 0.8 });
+
+    // ---------- Helpers ----------
+    const clipRules = {
+      walk: n => /walk|locomotion/i.test(n),
+      sit: n => /sit|seat/i.test(n) && !/(stand|sit)[\s_-]*(to|up|down)/i.test(n),
+      talk: n => /talk|speak|convers|explain|gestur|present|argu/i.test(n),
+      idle: n => /idle|stand|breath|wait/i.test(n) && !/walk|sit|talk|(stand)[\s_-]*(to|up)/i.test(n),
+    };
+    const findClip = (clips, kind) => clips.find(c => clipRules[kind](c.name));
+
+    function pickDefaults(clips) {
+      if (clips.length === 1) return { walk: clips[0].name, desk: clips[0].name, meeting: clips[0].name };
+      const walk = findClip(clips, 'walk');
+      const idle = findClip(clips, 'idle');
+      const sit = findClip(clips, 'sit');
+      const talk = findClip(clips, 'talk');
+      const still = idle || clips.find(c => c !== walk) || clips[0];
+      return {
+        walk: (walk || still)?.name || '',
+        desk: (sit || still)?.name || '',
+        meeting: (talk || sit || still)?.name || '',
+      };
+    }
+
+    function makeInPlace(source) {
+      const clip = source.clone();
+      for (const track of clip.tracks) {
+        if (!track.name.endsWith('.position') || track.times.length < 2) continue;
+        const { times, values } = track;
+        const n = times.length, t0 = times[0], span = times[n - 1] - t0;
+        if (!span) continue;
+        const drift = [0, 1, 2].map(k => values[(n - 1) * 3 + k] - values[k]);
+        for (let i = 0; i < n; i++) {
+          const f = (times[i] - t0) / span;
+          for (let k = 0; k < 3; k++) values[i * 3 + k] -= drift[k] * f;
+        }
+      }
+      return clip;
+    }
+
+    function poseBox(object) {
+      object.updateMatrixWorld(true);
+      return new THREE.Box3().setFromObject(object, true);
+    }
+
+    const storageKey = name => `ai-office:${name}`;
+    function readPrefs(name) {
+      try { return JSON.parse(localStorage.getItem(storageKey(name))) || {}; } catch { return {}; }
+    }
+    function savePrefs(a) {
+      try { localStorage.setItem(storageKey(a.name), JSON.stringify(a.prefs)); } catch { }
+    }
+
+    // ---------- Agents ----------
+    function buildPath([dx, dz], [sx, sz]) {
+      const side = Math.sign(sz) * 2.4;
+      const pts = [[dx, dz + 0.75], [dx + 1.3, dz + 0.75], [dx + 1.3, 0], [3.6, 0], [3.6, side], [sx, side], [sx, sz]]
+        .map(([x, z]) => new THREE.Vector3(x, 0, z));
+      const lengths = pts.slice(1).map((p, i) => p.distanceTo(pts[i]));
+      return { pts, lengths, total: lengths.reduce((a, b) => a + b, 0) };
+    }
+
+    const agents = TEAM.map(info => {
+      const root = new THREE.Group();
+      const flipper = new THREE.Group();
+      const aligner = new THREE.Group();
+      root.add(flipper);
+      flipper.add(aligner);
+      scene.add(root);
+
+      const tag = document.createElement('div');
+      tag.className = 'tag';
+      tag.textContent = `${info.name} · ${info.ar}`;
+      const label = new CSS2DObject(tag);
+      label.position.y = HEIGHT + 0.25;
+      root.add(label);
+
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, HEIGHT), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = HEIGHT / 2;
+      root.add(hit);
+
+      const badgeEl = document.createElement('div');
+      badgeEl.className = 'badge';
+      badgeEl.dir = 'auto';
+      badgeEl.style.setProperty('--c', `#${info.color.toString(16).padStart(6, '0')}`);
+      const badge = new CSS2DObject(badgeEl);
+      badge.position.y = HEIGHT + 0.45;
+      badge.center.set(0.5, 1);
+      badge.visible = false;
+      root.add(badge);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.62, 48),
+        new THREE.MeshBasicMaterial({ color: info.color, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.03;
+      ring.visible = false;
+      root.add(ring);
+
+      const path = buildPath(info.desk, info.seat);
+      root.position.copy(path.pts[0]);
+      root.rotation.y = Math.PI;
+
+      const prefs = readPrefs(info.name);
+      flipper.rotation.y = prefs.flip ? Math.PI : 0;
+
+      const agent = {
+        ...info, root, flipper, aligner, hit, path, prefs, badge, ring,
+        file: { status: 'idle', task: '' }, sim: null, status: 'idle', task: '', key: 'idle|', doneUntil: 0, doneTask: '', presenting: false, returnAt: 0, s: 0, goal: 0, walking: false,
+        clips: [], actions: new Map(), offsets: new Map(), current: null, preview: null, mixer: null,
+        defaults: {}, state: 'جاري التحميل…'
+      };
+      hit.userData.agent = agent;
+      return agent;
+    });
+
+    const slotClip = (a, slot) => {
+      const saved = a.prefs[slot];
+      return saved && a.actions.has(saved) ? saved : a.defaults[slot];
+    };
+
+    function play(a, name) {
+      const next = a.actions.get(name);
+      if (!next || a.current === name) return;
+      const prev = a.actions.get(a.current);
+      next.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(prev ? FADE : 0).play();
+      prev?.fadeOut(FADE);
+      a.current = name;
+    }
+
+    function refresh(a) {
+      const slot = a.walking ? 'walk' : a.goal === 0 ? 'desk' : 'meeting';
+      play(a, a.preview || slotClip(a, slot));
+      if (selected === a) renderPanel();
+    }
+
+    function send(a, toMeeting) {
+      const goal = toMeeting ? a.path.total : 0;
+      a.preview = null;
+      a.goal = goal;
+      a.walking = Math.abs(a.s - goal) > 0.001;
+      refresh(a);
+    }
+
+    function setupModel(a, gltf) {
+      const model = gltf.scene;
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.frustumCulled = false;
+      });
+
+      console.group(`[${a.name}] ${gltf.animations.length} animation clip(s)`);
+      gltf.animations.forEach((c, i) => console.log(`${i}: "${c.name}" (${c.duration.toFixed(2)}s)`));
+      console.groupEnd();
+
+      const seen = new Set();
+      a.clips = gltf.animations.map((c, i) => {
+        let name = c.name || `Clip ${i + 1}`;
+        while (seen.has(name)) name += ` (${i + 1})`;
+        seen.add(name);
+        const clip = /(stand|sit)[\s_-]*(to|up|down)/i.test(name) ? c.clone() : makeInPlace(c);
+        clip.name = name;
+        return clip;
+      });
+
+      const scaler = new THREE.Group();
+      scaler.add(model);
+      a.mixer = new THREE.AnimationMixer(model);
+
+      const standing = findClip(a.clips, 'idle') || findClip(a.clips, 'walk');
+      if (standing) a.mixer.clipAction(standing).play();
+      a.mixer.setTime(0);
+      const size = poseBox(scaler).getSize(new THREE.Vector3());
+      scaler.scale.setScalar(HEIGHT / (size.y || HEIGHT));
+      a.mixer.stopAllAction();
+
+      let hips = null;
+      model.traverse(o => { if (!hips && o.isBone && /hips|pelvis/i.test(o.name)) hips = o; });
+
+      const measure = clip => {
+        a.mixer.stopAllAction();
+        if (clip) a.mixer.clipAction(clip).play();
+        let minY = Infinity, x = 0, z = 0;
+        const samples = clip ? 6 : 1;
+        for (let i = 0; i < samples; i++) {
+          if (clip) a.mixer.setTime((clip.duration * i) / samples);
+          const bounds = poseBox(scaler);
+          minY = Math.min(minY, bounds.min.y);
+          const c = hips ? hips.getWorldPosition(new THREE.Vector3()) : bounds.getCenter(new THREE.Vector3());
+          x += c.x; z += c.z;
+        }
+        a.mixer.stopAllAction();
+        return new THREE.Vector3(-x / samples, -minY, -z / samples);
+      };
+
+      for (const clip of a.clips) {
+        a.offsets.set(clip.name, measure(clip));
+        a.actions.set(clip.name, a.mixer.clipAction(clip));
+      }
+      if (!a.clips.length) a.aligner.position.copy(measure(null));
+
+      a.aligner.add(scaler);
+      a.defaults = pickDefaults(a.clips);
+      a.state = !a.clips.length ? 'الملف مفيهوش أي أنيميشن'
+        : a.clips.length > 1 && !findClip(a.clips, 'walk') ? 'مفيش حركة باسم Walk: حدد حركة المشي من القائمة تحت'
+          : '';
+      refresh(a);
+      if (a.current) a.aligner.position.copy(a.offsets.get(a.current));
+      if (selected === a) renderPanel();
+    }
+
+    // ---------- Loading ----------
+    const loader = new GLTFLoader()
+      .setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/'))
+      .setMeshoptDecoder(MeshoptDecoder);
+
+    function showError(message) {
+      const el = document.getElementById('error');
+      el.style.display = 'block';
+      el.textContent += message + '\n';
+    }
+
+    if (location.protocol === 'file:') {
+      showError('المتصفح بيمنع تحميل ملفات GLB من file://\nشغّل سيرفر محلي (Live Server في VS Code أو npx http-server)');
+    }
+
+    for (const a of agents) {
+      loader.load(
+        `./models/${a.name}.glb`,
+        gltf => {
+          try { setupModel(a, gltf); }
+          catch (err) { console.error(err); showError(`خطأ في تجهيز ${a.name}.glb: ${err.message}`); }
+        },
+        undefined,
+        err => {
+          console.error(err);
+          a.state = 'فشل تحميل الملف';
+          showError(`تعذر تحميل ./models/${a.name}.glb`);
+          if (selected === a) renderPanel();
+        },
+      );
+    }
+
+    // ---------- Inspector panel ----------
+    const $ = id => document.getElementById(id);
+    let selected = agents[0];
+
+    function makeButton(text, onClick, active = false) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.classList.toggle('active', active);
+      b.onclick = onClick;
+      return b;
+    }
+
+    function renderPanel() {
+      const a = selected;
+      $('roster').replaceChildren(...agents.map(x =>
+        makeButton(`${x.ar} · ${x.name}`, () => focusAgent(x), x === a)));
+      $('name').textContent = `${a.name} (${a.ar})`;
+      $('role').textContent = a.role;
+      $('tools').replaceChildren(...a.tools.map(t => {
+        const s = document.createElement('span');
+        s.className = 'chip';
+        s.textContent = t;
+        return s;
+      }));
+      $('status').textContent = a.state;
+      $('live').textContent = a.task ? `${a.status}: ${a.task}` : a.status;
+      $('simulate').textContent = a.sim ? 'إيقاف التجربة' : 'Simulate Working';
+      $('clips').replaceChildren(...a.clips.filter(c => !/phoneme/i.test(c.name)).map(c =>
+        makeButton(c.name, () => { a.preview = c.name; refresh(a); }, a.current === c.name)));
+
+      for (const select of document.querySelectorAll('select[data-slot]')) {
+        const slot = select.dataset.slot;
+        select.replaceChildren(
+          new Option(`تلقائي (${a.defaults[slot] || '—'})`, ''),
+          ...a.clips.map(c => new Option(c.name, c.name)),
+        );
+        select.value = a.actions.has(a.prefs[slot]) ? a.prefs[slot] : '';
+        select.onchange = () => {
+          a.prefs[slot] = select.value;
+          savePrefs(a);
+          a.preview = null;
+          refresh(a);
+        };
+      }
+      renderCard();
+    }
+
+    // ---------- Camera focus & summary card ----------
+    const STATUS_LABELS = { idle: 'متاح · idle', working: 'بيشتغل · working', meeting: 'في اجتماع · meeting', done: 'خلّص · done' };
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const card = $('card');
+    let focused = null;
+    let tween = null;           // 'focus' | 'home' | null
+    let wasWalking = false;
+    const lastPosition = new THREE.Vector3();
+
+    function renderCard() {
+      const a = focused;
+      card.hidden = !a;
+      if (!a) return;
+      card.style.setProperty('--c', `#${a.color.toString(16).padStart(6, '0')}`);
+      $('cardName').textContent = `${a.name} (${a.ar})`;
+      $('cardRole').textContent = a.role;
+      $('cardTools').replaceChildren(...a.tools.map(t => {
+        const s = document.createElement('span');
+        s.className = 'chip';
+        s.textContent = t;
+        return s;
+      }));
+      $('cardStatus').textContent = STATUS_LABELS[a.status] || a.status;
+      $('cardStatus').dataset.status = a.status;
+      $('cardTask').textContent = a.task || a.lastTask || 'مفيش مهام مسجلة';
+    }
+
+    function focusAgent(a) {
+      selected = focused = a;
+      tween = 'focus';
+      wasWalking = a.walking;
+      lastPosition.copy(a.root.position);
+      controls.minDistance = FOCUS_MIN_DISTANCE;
+      renderPanel();
+    }
+
+    function resetView() {
+      focused = null;
+      tween = 'home';
+      renderCard();
+    }
+
+    const goalPosition = new THREE.Vector3();
+    const goalTarget = new THREE.Vector3();
+    const offsetVector = new THREE.Vector3();
+    const currentOrbit = new THREE.Spherical();
+    const goalOrbit = new THREE.Spherical();
+
+    function updateCamera(dt) {
+      if (focused) {
+        const { root, walking } = focused;
+        // Re-frame the face once the character stops walking.
+        if (wasWalking && !walking) tween = 'focus';
+        wasWalking = walking;
+        // Without a tween, follow the character but keep the user's orbit angle.
+        if (!tween) {
+          offsetVector.subVectors(root.position, lastPosition);
+          camera.position.add(offsetVector);
+          controls.target.add(offsetVector);
+        }
+        lastPosition.copy(root.position);
+      } else if (!tween && controls.minDistance !== OVERVIEW_MIN_DISTANCE
+        && camera.position.distanceTo(controls.target) >= OVERVIEW_MIN_DISTANCE) {
+        controls.minDistance = OVERVIEW_MIN_DISTANCE;
+      }
+      if (!tween) return;
+
+      if (tween === 'focus') {
+        const a = focused;
+        const heading = a.walking ? a.root.rotation.y
+          : a.goal === 0 ? Math.PI : (a.seat[1] < 0 ? 0 : Math.PI);
+        goalTarget.set(a.root.position.x, FOCUS_TARGET_Y, a.root.position.z);
+        goalPosition.set(
+          a.root.position.x + Math.sin(heading + FOCUS_YAW) * FOCUS_DISTANCE,
+          FOCUS_CAMERA_Y,
+          a.root.position.z + Math.cos(heading + FOCUS_YAW) * FOCUS_DISTANCE,
+        );
+      } else {
+        goalTarget.copy(HOME_TARGET);
+        goalPosition.copy(HOME_POSITION);
+      }
+
+      // Interpolate in spherical coordinates so the camera orbits instead of cutting through.
+      const k = reducedMotion.matches ? 1 : 1 - Math.exp(-4 * dt);
+      currentOrbit.setFromVector3(offsetVector.subVectors(camera.position, controls.target));
+      goalOrbit.setFromVector3(offsetVector.subVectors(goalPosition, goalTarget));
+      const turn = goalOrbit.theta - currentOrbit.theta;
+      currentOrbit.theta += Math.atan2(Math.sin(turn), Math.cos(turn)) * k;
+      currentOrbit.phi += (goalOrbit.phi - currentOrbit.phi) * k;
+      currentOrbit.radius += (goalOrbit.radius - currentOrbit.radius) * k;
+      controls.target.lerp(goalTarget, k);
+      camera.position.setFromSpherical(currentOrbit).add(controls.target);
+
+      if (camera.position.distanceTo(goalPosition) < 0.02 && controls.target.distanceTo(goalTarget) < 0.02) {
+        if (tween === 'home') controls.minDistance = OVERVIEW_MIN_DISTANCE;
+        tween = null;
+      }
+    }
+
+    const head = new THREE.Vector3();
+    const side = new THREE.Vector3();
+
+    function positionCard() {
+      if (!focused) return;
+      const w = stage.clientWidth, h = stage.clientHeight;
+      const cw = card.offsetWidth, ch = card.offsetHeight;
+      let x = 10, y = h - ch - 10;   // narrow screens: dock at the bottom
+      if (w >= 560) {
+        side.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.5);
+        head.copy(focused.root.position).setY(1.35).add(side).project(camera);
+        x = (head.x + 1) / 2 * w;
+        y = (1 - head.y) / 2 * h - ch / 2;
+        if (x + cw > w - 10) {       // no room on the right: flip to the left
+          head.copy(focused.root.position).setY(1.35).sub(side).project(camera);
+          x = (head.x + 1) / 2 * w - cw;
+        }
+      }
+      x = THREE.MathUtils.clamp(x, 10, Math.max(10, w - cw - 10));
+      y = THREE.MathUtils.clamp(y, 10, Math.max(10, h - ch - 10));
+      card.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
+    }
+
+    // A manual drag or wheel takes over from a running transition.
+    controls.addEventListener('start', () => { tween = null; });
+    $('resetView').onclick = resetView;
+    $('cardClose').onclick = resetView;
+    addEventListener('keydown', e => { if (e.key === 'Escape' && focused) resetView(); });
+
+    $('goMeet').onclick = () => send(selected, true);
+    $('goDesk').onclick = () => send(selected, false);
+    $('allMeet').onclick = () => agents.forEach(a => send(a, true));
+    $('allDesk').onclick = () => agents.forEach(a => send(a, false));
+    $('auto').onclick = () => { selected.preview = null; refresh(selected); };
+    $('flip').onclick = () => {
+      selected.prefs.flip = !selected.prefs.flip;
+      selected.flipper.rotation.y = selected.prefs.flip ? Math.PI : 0;
+      savePrefs(selected);
+    };
+    renderPanel();
+
+    // ---------- Live status ----------
+    const STATUSES = ['idle', 'working', 'meeting', 'done'];
+const DONE_BADGE_MS = 15000;
+const PRESENT_MS = 8000;      // time spent in the meeting room before returning
+    const SIM_TASK = 'تجربة: تحديث الصفحة الرئيسية';
+
+    // Applies the simulation (if running) or the file state to the scene.
+    function updateStatus(a) {
+      const now = Date.now();
+      if (a.sim && now - a.sim >= 35000) a.sim = null;   // 20 s working, then 15 s done
+      const next = a.sim ? { status: now - a.sim < 20000 ? 'working' : 'done', task: SIM_TASK } : a.file;
+
+      const key = `${next.status}|${next.task}`;
+      const changed = key !== a.key;
+      if (changed) {
+        const previous = a.status;
+        Object.assign(a, { key, status: next.status, task: next.task });
+        if (next.task) a.lastTask = next.task;
+        if (a.status === 'done') { a.doneUntil = now + DONE_BADGE_MS; a.doneTask = a.task; }
+    // A new job or meeting cancels any pending presentation.
+    if (a.status === 'working' || a.status === 'meeting') { a.presenting = false; a.returnAt = 0; }
+    if (a.status === 'working') a.doneUntil = 0;
+    // Finished a task: walk to the meeting room to present the result.
+    if (previous === 'working' && a.status === 'done') { a.presenting = true; a.returnAt = 0; send(a, true); }
+        if (a.status === 'meeting' && previous !== 'meeting') send(a, true);
+        if (a.status === 'idle' && previous === 'meeting') send(a, false);
+      }
+      if (a.status === 'working' && a.goal !== 0) send(a, false);
+
+  // After arriving, stay for a moment, then go back to the desk.
+  if (a.presenting) {
+    if (a.goal === 0) { a.presenting = false; a.returnAt = 0; }   // sent back manually
+    else if (!a.walking && !a.returnAt) a.returnAt = now + PRESENT_MS;
+    else if (a.returnAt && now >= a.returnAt) { a.presenting = false; a.returnAt = 0; send(a, false); }
+  }
+
+      const working = a.status === 'working';
+      const done = !working && now < a.doneUntil;   // stays for the full time even if the file moves on
+      a.ring.visible = working;
+      a.badge.visible = working || done;
+      a.badge.element.classList.toggle('done', done);
+      const text = working ? `${a.task ? a.task + ' · ' : ''}جاري العمل...`
+        : done ? `✅ تم الإنجاز${a.doneTask ? ': ' + a.doneTask : ''}` : '';
+      if (a.badge.element.textContent !== text) a.badge.element.textContent = text;
+      if (changed && selected === a) renderPanel();
+    }
+
+    async function poll() {
+      try {
+        const response = await fetch('./status.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        for (const a of agents) {
+          const entry = data?.[a.name];
+          a.file = {
+            status: STATUSES.includes(entry?.status) ? entry.status : 'idle',
+            task: typeof entry?.task === 'string' ? entry.task.slice(0, 80) : '',
+          };
+        }
+        $('feed').textContent = '';
+      } catch (err) {
+        // Keep the last good state (the file may be half-written).
+        $('feed').textContent = `تعذر قراءة status.json (${err.message})`;
+      }
+      agents.forEach(updateStatus);
+      setTimeout(poll, 2000);
+    }
+    poll();
+    setInterval(() => agents.forEach(updateStatus), 250);
+
+    $('simulate').onclick = () => {
+      const a = selected;
+      if (a.sim) {
+        a.sim = null;
+      } else {
+        // Start from the meeting room so the walk back to the desk is visible.
+        if (a.goal === 0 && !a.walking) {
+          a.s = a.goal = a.path.total;
+          a.root.position.copy(a.path.pts.at(-1));
+        }
+        a.sim = Date.now();
+      }
+      updateStatus(a);
+      renderPanel();
+    };
+
+    const raycaster = new THREE.Raycaster();
+    let down = null;
+    renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (e.button !== 0 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      raycaster.setFromCamera(new THREE.Vector2(
+        ((e.clientX - r.left) / r.width) * 2 - 1,
+        -((e.clientY - r.top) / r.height) * 2 + 1,
+      ), camera);
+      const found = raycaster.intersectObjects(agents.map(a => a.hit))[0];
+      if (found) focusAgent(found.object.userData.agent);
+      else if (focused) resetView();
+    });
+
+    // ---------- Loop ----------
+    function move(a, dt) {
+      let heading;
+      if (a.walking) {
+        const dir = Math.sign(a.goal - a.s);
+        a.s = THREE.MathUtils.clamp(a.s + dir * WALK_SPEED * dt, 0, a.path.total);
+        if ((a.goal - a.s) * dir <= 0.001) { a.s = a.goal; a.walking = false; refresh(a); }
+
+        let rest = a.s, i = 0;
+        while (i < a.path.lengths.length - 1 && rest > a.path.lengths[i]) rest -= a.path.lengths[i++];
+        const from = a.path.pts[i], to = a.path.pts[i + 1];
+        a.root.position.lerpVectors(from, to, Math.min(rest / a.path.lengths[i], 1));
+        heading = Math.atan2((to.x - from.x) * dir, (to.z - from.z) * dir);
+      }
+      if (!a.walking) heading = a.goal === 0 ? Math.PI : (a.seat[1] < 0 ? 0 : Math.PI);
+
+      const diff = Math.atan2(Math.sin(heading - a.root.rotation.y), Math.cos(heading - a.root.rotation.y));
+      a.root.rotation.y += diff * Math.min(1, dt * 10);
+    }
+
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const pulse = (Math.sin(clock.elapsedTime * 4) + 1) / 2;
+      for (const a of agents) {
+        a.ring.scale.setScalar(1 + pulse * 0.25);
+        a.ring.material.opacity = 0.9 - pulse * 0.55;
+        move(a, dt);
+        a.mixer?.update(dt);
+        const offset = a.offsets.get(a.current);
+        if (offset) a.aligner.position.lerp(offset, Math.min(1, dt * 10));
+      }
+      updateCamera(dt);
+      controls.update();
+      renderer.render(scene, camera);
+      labels.render(scene, camera);
+      positionCard();
+    });
+  </script>
+</body>
+
+</html>
