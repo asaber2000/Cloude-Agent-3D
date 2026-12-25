@@ -1,1 +1,6 @@
-{"status": "done", "task": "إعداد 3 أفكار لتنظيم مهام الفريق اليومية", "updatedAt": 1798201380}
+{
+  "Omar": { "status": "idle", "task": "" },
+  "Asmaa": { "status": "done", "task": "شرح الفرق بين Lambda و EC2 لمشروع ويب بسيط", "updatedAt": 1798202220 },
+  "Saber": { "status": "idle", "task": "" },
+  "Ahmed": { "status": "idle", "task": "" }
+}
