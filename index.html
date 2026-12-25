@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AI Office - 3D Virtual Workspace</title>
   <style>
     * {
@@ -14,6 +14,7 @@
 
     body {
       height: 100vh;
+      height: 100dvh;
       display: flex;
       overflow: hidden;
       background: #e2e8f0;
@@ -249,14 +250,166 @@
       z-index: 10;
     }
 
-    @media (max-width: 760px) {
-      body {
-        flex-direction: column;
+    /* ---------- Visitor / admin mode ---------- */
+    #panel,
+    #gear {
+      display: none;
+    }
+
+    body.admin #panel {
+      display: block;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      inset-inline-end: 0;
+      width: min(320px, 88vw);
+      padding-top: calc(64px + env(safe-area-inset-top));
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      overscroll-behavior: contain;
+      z-index: 200;
+      transform: translateX(-105%);
+      visibility: hidden;
+      transition: transform .25s ease, visibility 0s .25s;
+    }
+
+    body.admin #panel.open {
+      transform: none;
+      visibility: visible;
+      transition: transform .25s ease;
+    }
+
+    body.admin #gear {
+      display: grid;
+      place-items: center;
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      inset-inline-end: calc(12px + env(safe-area-inset-left));
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 20px;
+      z-index: 210;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, .3);
+    }
+
+    /* ---------- Status dots (mobile) ---------- */
+    .dot {
+      display: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      border: 2px solid #64748b;
+      pointer-events: none;
+    }
+
+    .dot[data-state="working"],
+    .dot[data-state="meeting"] {
+      background: var(--c);
+      border-color: #fff;
+    }
+
+    .dot[data-state="working"]::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      background: var(--c);
+      animation: ping 1.4s ease-out infinite;
+    }
+
+    .dot[data-state="done"] {
+      background: #22c55e;
+      border-color: #fff;
+      box-shadow: 0 0 8px 2px rgba(34, 197, 94, .7);
+    }
+
+    @keyframes ping {
+      from {
+        opacity: .7;
+        transform: scale(1);
       }
 
+      to {
+        opacity: 0;
+        transform: scale(2.6);
+      }
+    }
+
+    @media (max-width: 768px) {
+
+      .tag,
+      .badge {
+        display: none !important;
+      }
+
+      .dot {
+        display: block;
+      }
+
+      /* Compact bottom bar instead of the floating card */
+      #card {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        width: auto;
+        max-width: 480px;
+        margin-inline: auto;
+        display: grid;
+        grid-template-columns: auto auto 1fr auto;
+        grid-template-areas: "name status . close" "task task task close";
+        align-items: center;
+        column-gap: 8px;
+        padding: 8px 14px;
+        border-radius: 18px;
+        overflow: hidden;
+      }
+
+      #card h4,
+      #cardRole,
+      #cardTools {
+        display: none;
+      }
+
+      #card h3 {
+        grid-area: name;
+        font-size: 14px;
+        padding: 0;
+        white-space: nowrap;
+      }
+
+      #cardStatus {
+        grid-area: status;
+      }
+
+      #cardTask {
+        grid-area: task;
+        min-width: 0;
+        font-size: 12px;
+        color: #cbd5e1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #cardClose {
+        grid-area: close;
+        position: static;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 50%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .dot::after,
       #panel {
-        width: 100%;
-        height: 45vh;
+        animation: none !important;
+        transition: none !important;
       }
     }
   </style>
@@ -283,6 +436,8 @@
       <div id="cardTask" dir="auto"></div>
     </div>
   </main>
+
+  <button id="gear" type="button" aria-label="لوحة التحكم" aria-controls="panel" aria-expanded="false">⚙️</button>
 
   <aside id="panel">
     <h1>AI Office</h1>
@@ -339,6 +494,15 @@
     const FOCUS_CAMERA_Y = 2.35;
     const FOCUS_TARGET_Y = 1.15;
     const FOCUS_YAW = Math.PI / 4.5; // three-quarter view, about 40 degrees
+    // Mobile: more side-on and farther, so the whole body clears the desk.
+    const MOBILE_FOCUS_DISTANCE = 3.7;
+    const MOBILE_FOCUS_CAMERA_Y = 2.3;
+    const MOBILE_FOCUS_TARGET_Y = 0.9;
+    const MOBILE_FOCUS_YAW = THREE.MathUtils.degToRad(84);
+    const MOBILE_OVERVIEW_ELEVATION = THREE.MathUtils.degToRad(55);
+    const mobileQuery = matchMedia('(max-width: 768px)');
+    const isAdmin = new URLSearchParams(location.search).get('admin') === '1';
+    document.body.classList.toggle('admin', isAdmin);
 
     const TEAM = [
       {
@@ -382,15 +546,57 @@
     controls.target.copy(HOME_TARGET);
     controls.maxPolarAngle = Math.PI / 2.05;
     controls.minDistance = OVERVIEW_MIN_DISTANCE;
-    controls.maxDistance = 35;
+    controls.maxDistance = 70;
     controls.enableDamping = true;
 
+    // ---------- Responsive overview ----------
+    const homePosition = HOME_POSITION.clone();
+    const homeTarget = HOME_TARGET.clone();
+    let userMoved = false;       // don't yank the camera back after the visitor moved it
+
+    // Portrait screens look along the long side of the office, from just far enough to fit the team.
+    function updateHome() {
+      if (!mobileQuery.matches || camera.aspect >= 1) {
+        homePosition.copy(HOME_POSITION);
+        homeTarget.copy(HOME_TARGET);
+        scene.fog.near = 28;
+        scene.fog.far = 65;
+        return;
+      }
+      const points = TEAM.flatMap(({ desk: [dx, dz], seat: [sx, sz] }) => [
+        [dx - 1, 0, dz - 0.6], [dx + 1, 0, dz + 1.2], [dx, HEIGHT + 0.5, dz], [sx + 0.6, 0, sz], [sx, HEIGHT + 0.5, sz],
+      ]).map(p => new THREE.Vector3(...p));
+      const direction = new THREE.Vector3(-Math.cos(MOBILE_OVERVIEW_ELEVATION), Math.sin(MOBILE_OVERVIEW_ELEVATION), 0);
+      const probe = camera.clone();
+      probe.clearViewOffset();
+      const v = new THREE.Vector3();
+      homeTarget.set(-0.5, 0, 0);
+      let distance = 12;
+      for (; distance < 60; distance += 0.5) {
+        probe.position.copy(direction).multiplyScalar(distance).add(homeTarget);
+        probe.lookAt(homeTarget);
+        probe.updateMatrixWorld();
+        if (points.every(p => { v.copy(p).project(probe); return Math.abs(v.x) < 0.84 && Math.abs(v.y) < 0.85; })) break;
+      }
+      homePosition.copy(direction).multiplyScalar(distance).add(homeTarget);
+      scene.fog.near = distance + 12;
+      scene.fog.far = distance + 55;
+    }
+
+    function snapHome() {
+      camera.position.copy(homePosition);
+      controls.target.copy(homeTarget);
+    }
+
+    let onResize = () => { };
     new ResizeObserver(() => {
       const w = stage.clientWidth, h = stage.clientHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       labels.setSize(w, h);
+      updateHome();
+      onResize();
     }).observe(stage);
 
     // ---------- Lighting (Bright Daylight Studio) ----------
@@ -674,6 +880,14 @@
       hit.position.y = HEIGHT / 2;
       root.add(hit);
 
+      const dotEl = document.createElement('div');
+      dotEl.className = 'dot';
+      dotEl.dataset.state = 'idle';
+      dotEl.style.setProperty('--c', `#${info.color.toString(16).padStart(6, '0')}`);
+      const dot = new CSS2DObject(dotEl);
+      dot.position.y = HEIGHT + 0.15;
+      root.add(dot);
+
       const badgeEl = document.createElement('div');
       badgeEl.className = 'badge';
       badgeEl.dir = 'auto';
@@ -701,7 +915,7 @@
       flipper.rotation.y = prefs.flip ? Math.PI : 0;
 
       const agent = {
-        ...info, root, flipper, aligner, hit, path, prefs, badge, ring,
+        ...info, root, flipper, aligner, hit, path, prefs, badge, ring, dot,
         file: { status: 'idle', task: '' }, sim: null, status: 'idle', task: '', key: 'idle|', doneUntil: 0, doneTask: '', presenting: false, returnAt: 0, s: 0, goal: 0, walking: false,
         clips: [], actions: new Map(), offsets: new Map(), current: null, preview: null, mixer: null,
         defaults: {}, state: 'جاري التحميل…'
@@ -888,6 +1102,7 @@
 
     // ---------- Camera focus & summary card ----------
     const STATUS_LABELS = { idle: 'متاح · idle', working: 'بيشتغل · working', meeting: 'في اجتماع · meeting', done: 'خلّص · done' };
+    const SHORT_STATUS_LABELS = { idle: 'متاح', working: 'شغال', meeting: 'اجتماع', done: 'خلص' };
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const card = $('card');
     let focused = null;
@@ -899,8 +1114,9 @@
       const a = focused;
       card.hidden = !a;
       if (!a) return;
+      const compact = mobileQuery.matches;
       card.style.setProperty('--c', `#${a.color.toString(16).padStart(6, '0')}`);
-      $('cardName').textContent = `${a.name} (${a.ar})`;
+      $('cardName').textContent = compact ? `${a.name} · ${a.ar}` : `${a.name} (${a.ar})`;
       $('cardRole').textContent = a.role;
       $('cardTools').replaceChildren(...a.tools.map(t => {
         const s = document.createElement('span');
@@ -908,7 +1124,7 @@
         s.textContent = t;
         return s;
       }));
-      $('cardStatus').textContent = STATUS_LABELS[a.status] || a.status;
+      $('cardStatus').textContent = (compact ? SHORT_STATUS_LABELS : STATUS_LABELS)[a.status] || a.status;
       $('cardStatus').dataset.status = a.status;
       $('cardTask').textContent = a.task || a.lastTask || 'مفيش مهام مسجلة';
     }
@@ -919,12 +1135,14 @@
       wasWalking = a.walking;
       lastPosition.copy(a.root.position);
       controls.minDistance = FOCUS_MIN_DISTANCE;
+      setDrawer(mobileQuery.matches ? false : $('panel').classList.contains('open'));
       renderPanel();
     }
 
     function resetView() {
       focused = null;
       tween = 'home';
+      userMoved = false;
       renderCard();
     }
 
@@ -957,15 +1175,24 @@
         const a = focused;
         const heading = a.walking ? a.root.rotation.y
           : a.goal === 0 ? Math.PI : (a.seat[1] < 0 ? 0 : Math.PI);
-        goalTarget.set(a.root.position.x, FOCUS_TARGET_Y, a.root.position.z);
+        let yaw = FOCUS_YAW, distance = FOCUS_DISTANCE, cameraY = FOCUS_CAMERA_Y, targetY = FOCUS_TARGET_Y;
+        if (mobileQuery.matches) {
+          // Look from the side that has no neighbouring desk or wall in the way.
+          const wantX = a.goal === 0 && a.desk[0] < -6 ? -1 : a.goal === 0 ? 1 : -1;
+          yaw = MOBILE_FOCUS_YAW * (Math.sign(Math.cos(heading)) || 1) * wantX;
+          distance = MOBILE_FOCUS_DISTANCE;
+          cameraY = MOBILE_FOCUS_CAMERA_Y;
+          targetY = MOBILE_FOCUS_TARGET_Y;
+        }
+        goalTarget.set(a.root.position.x, targetY, a.root.position.z);
         goalPosition.set(
-          a.root.position.x + Math.sin(heading + FOCUS_YAW) * FOCUS_DISTANCE,
-          FOCUS_CAMERA_Y,
-          a.root.position.z + Math.cos(heading + FOCUS_YAW) * FOCUS_DISTANCE,
+          a.root.position.x + Math.sin(heading + yaw) * distance,
+          cameraY,
+          a.root.position.z + Math.cos(heading + yaw) * distance,
         );
       } else {
-        goalTarget.copy(HOME_TARGET);
-        goalPosition.copy(HOME_POSITION);
+        goalTarget.copy(homeTarget);
+        goalPosition.copy(homePosition);
       }
 
       // Interpolate in spherical coordinates so the camera orbits instead of cutting through.
@@ -990,9 +1217,10 @@
 
     function positionCard() {
       if (!focused) return;
+      if (mobileQuery.matches) { card.style.translate = ''; return; }   // docked by CSS
       const w = stage.clientWidth, h = stage.clientHeight;
       const cw = card.offsetWidth, ch = card.offsetHeight;
-      let x = 10, y = h - ch - 10;   // narrow screens: dock at the bottom
+      let x = 10, y = h - ch - 10;   // narrow stage: dock at the bottom
       if (w >= 560) {
         side.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.5);
         head.copy(focused.root.position).setY(1.35).add(side).project(camera);
@@ -1007,6 +1235,34 @@
       y = THREE.MathUtils.clamp(y, 10, Math.max(10, h - ch - 10));
       card.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
     }
+
+    // Shift the rendered view up so the character is centred in the space above the bottom bar.
+    let viewShift = 0;
+    function updateViewShift(dt) {
+      const goal = focused && mobileQuery.matches ? (card.offsetHeight + 10) / 2 : 0;
+      if (!goal && !viewShift) return;
+      viewShift += (goal - viewShift) * (reducedMotion.matches ? 1 : 1 - Math.exp(-6 * dt));
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (!goal && viewShift < 0.5) {
+        viewShift = 0;
+        camera.clearViewOffset();
+      } else camera.setViewOffset(w, h, 0, viewShift, w, h);
+    }
+
+    onResize = () => {
+      if (focused) tween = 'focus';
+      else if (!userMoved) { tween = null; snapHome(); }
+    };
+    mobileQuery.addEventListener('change', () => { userMoved = false; updateHome(); onResize(); renderCard(); });
+    renderer.domElement.addEventListener('wheel', () => { userMoved = true; }, { passive: true });
+
+    function setDrawer(open) {
+      if (!isAdmin) return;
+      $('panel').classList.toggle('open', open);
+      $('gear').setAttribute('aria-expanded', String(open));
+    }
+    $('gear').onclick = () => setDrawer(!$('panel').classList.contains('open'));
+    addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
 
     // A manual drag or wheel takes over from a running transition.
     controls.addEventListener('start', () => { tween = null; });
@@ -1064,6 +1320,7 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
 
       const working = a.status === 'working';
       const done = !working && now < a.doneUntil;   // stays for the full time even if the file moves on
+      a.dot.element.dataset.state = working ? 'working' : done ? 'done' : a.status;
       a.ring.visible = working;
       a.badge.visible = working || done;
       a.badge.element.classList.toggle('done', done);
@@ -1113,17 +1370,40 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
     };
 
     const raycaster = new THREE.Raycaster();
+    const pointers = new Set();
     let down = null;
-    renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+
+    // Fingers are less precise than a mouse: accept a tap close to a head or body.
+    function nearestAgent(x, y, radius) {
+      const v = new THREE.Vector3();
+      let best = null, bestDistance = radius;
+      for (const a of agents) {
+        for (const height of [HEIGHT * 0.55, HEIGHT + 0.15]) {
+          v.copy(a.root.position).setY(height).project(camera);
+          const d = Math.hypot((v.x + 1) / 2 * stage.clientWidth - x, (1 - v.y) / 2 * stage.clientHeight - y);
+          if (d < bestDistance) { best = a; bestDistance = d; }
+        }
+      }
+      return best;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      pointers.add(e.pointerId);
+      down = pointers.size === 1 ? [e.clientX, e.clientY] : null;   // pinch is never a tap
+    });
+    addEventListener('pointercancel', e => { pointers.delete(e.pointerId); down = null; });
+    addEventListener('pointerup', e => { pointers.delete(e.pointerId); });
     renderer.domElement.addEventListener('pointerup', e => {
-      if (e.button !== 0 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      if (e.button !== 0 || !down) return;
+      const touch = e.pointerType === 'touch';
+      if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > (touch ? 10 : 5)) { userMoved = true; return; }
       const r = renderer.domElement.getBoundingClientRect();
-      raycaster.setFromCamera(new THREE.Vector2(
-        ((e.clientX - r.left) / r.width) * 2 - 1,
-        -((e.clientY - r.top) / r.height) * 2 + 1,
-      ), camera);
-      const found = raycaster.intersectObjects(agents.map(a => a.hit))[0];
-      if (found) focusAgent(found.object.userData.agent);
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      raycaster.setFromCamera(new THREE.Vector2((x / r.width) * 2 - 1, -(y / r.height) * 2 + 1), camera);
+      const found = raycaster.intersectObjects(agents.map(a => a.hit))[0]?.object.userData.agent
+        || (touch ? nearestAgent(x, y, 30) : null);
+      setDrawer(false);
+      if (found) focusAgent(found);
       else if (focused) resetView();
     });
 
@@ -1152,6 +1432,7 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
       const dt = Math.min(clock.getDelta(), 0.1);
       const pulse = (Math.sin(clock.elapsedTime * 4) + 1) / 2;
       for (const a of agents) {
+        a.dot.visible = !focused || a === focused;   // keep the close-up clean
         a.ring.scale.setScalar(1 + pulse * 0.25);
         a.ring.material.opacity = 0.9 - pulse * 0.55;
         move(a, dt);
@@ -1160,6 +1441,7 @@ const PRESENT_MS = 8000;      // time spent in the meeting room before returning
         if (offset) a.aligner.position.lerp(offset, Math.min(1, dt * 10));
       }
       updateCamera(dt);
+      updateViewShift(dt);
       controls.update();
       renderer.render(scene, camera);
       labels.render(scene, camera);
